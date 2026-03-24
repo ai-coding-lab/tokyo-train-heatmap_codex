@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Summary | Breath of Tokyo Trains Codex</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+    :root {
+      --bg-0: #02040c;
+      --bg-1: #03131f;
+      --bg-2: #17091d;
+      --cyan: #70f6ff;
+      --lime: #bbff4d;
+      --amber: #ffba44;
+      --hot: #ff4d9b;
+      --text: #ebf8ff;
+      --muted: rgba(203, 239, 255, 0.68);
+      --border: rgba(112, 246, 255, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(112, 246, 255, 0.16), transparent 30%),
+        radial-gradient(circle at 80% 22%, rgba(255, 77, 155, 0.18), transparent 32%),
+        radial-gradient(circle at 50% 100%, rgba(187, 255, 77, 0.12), transparent 45%),
+        linear-gradient(-45deg, var(--bg-0), var(--bg-1), var(--bg-2), #02040c);
+      background-size: 220% 220%;
+      animation: gradientShift 8s ease infinite;
+    }
+
+    .frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc(100vh * 9 / 16);
+      padding: 28px 20px 22px;
+      overflow: hidden;
+    }
+
+    .frame::before,
+    .frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .frame::before {
+      background:
+        repeating-linear-gradient(transparent 0 34px, rgba(112, 246, 255, 0.03) 34px 35px),
+        repeating-linear-gradient(90deg, transparent 0 34px, rgba(112, 246, 255, 0.025) 34px 35px);
+      mix-blend-mode: screen;
+    }
+
+    .frame::after {
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 18%, transparent 82%, rgba(255,255,255,0.05));
+    }
+
+    .eyebrow,
+    .source,
+    .prompt-header,
+    .description,
+    .visual-shell {
+      opacity: 0;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.38em;
+      color: var(--muted);
+      text-transform: uppercase;
+      animation: fadeIn 0.45s ease 0.2s forwards;
+    }
+
+    .title {
+      margin-top: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 30px;
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #f4ffff;
+      text-shadow:
+        0 0 12px rgba(112, 246, 255, 0.84),
+        0 0 34px rgba(112, 246, 255, 0.34),
+        0 0 56px rgba(255, 77, 155, 0.22);
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      font-size: 15px;
+      letter-spacing: 0.18em;
+      color: rgba(203, 239, 255, 0.8);
+    }
+
+    .visual-shell {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      margin-top: 24px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(10, 30, 46, 0.72), rgba(4, 10, 20, 0.88));
+      box-shadow:
+        0 0 20px rgba(112, 246, 255, 0.18),
+        inset 0 0 24px rgba(112, 246, 255, 0.08);
+      overflow: hidden;
+      animation: fadeUp 0.6s ease 1s forwards;
+    }
+
+    .visual-shell::before {
+      content: "";
+      position: absolute;
+      inset: auto -20% 24%;
+      height: 90px;
+      background: radial-gradient(circle, rgba(255, 77, 155, 0.3), transparent 60%);
+      filter: blur(26px);
+      animation: breath 4s ease-in-out infinite;
+    }
+
+    .visual-shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent, rgba(112, 246, 255, 0.08) 54%, transparent);
+      animation: sweep 3.8s linear infinite;
+    }
+
+    .diagram {
+      width: 100%;
+      height: 100%;
+    }
+
+    .description {
+      margin-top: 18px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: rgba(235, 248, 255, 0.88);
+      animation: fadeUp 0.55s ease 1.25s forwards;
+    }
+
+    .prompt-box {
+      margin-top: 18px;
+      padding: 16px 16px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(4, 16, 24, 0.86), rgba(3, 8, 18, 0.95));
+      box-shadow: inset 0 0 16px rgba(112, 246, 255, 0.06);
+    }
+
+    .prompt-header {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      color: rgba(112, 246, 255, 0.85);
+      text-transform: uppercase;
+      animation: fadeIn 0.4s ease 2s forwards;
+    }
+
+    .prompt-item {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 14px;
+      color: rgba(235, 248, 255, 0.9);
+      min-height: 22px;
+    }
+
+    .bullet {
+      flex: 0 0 auto;
+      color: var(--hot);
+      text-shadow: 0 0 8px rgba(255, 77, 155, 0.8);
+    }
+
+    .prompt-text {
+      overflow: hidden;
+      white-space: nowrap;
+      width: 0;
+      border-right: 2px solid var(--cyan);
+    }
+
+    .prompt-item:nth-child(2) .prompt-text {
+      animation: typing 0.8s steps(28, end) 3s forwards, caret 0.45s step-end 3s 4;
+    }
+
+    .prompt-item:nth-child(3) .prompt-text {
+      animation: typing 0.8s steps(28, end) 4s forwards, caret 0.45s step-end 4s 4;
+    }
+
+    .prompt-item:nth-child(4) .prompt-text {
+      animation: typing 0.8s steps(28, end) 5s forwards, caret 0.45s step-end 5s 4;
+    }
+
+    .source {
+      margin-top: 14px;
+      font-size: 10px;
+      line-height: 1.45;
+      letter-spacing: 0.08em;
+      color: rgba(179, 191, 220, 0.6);
+      animation: fadeUp 0.4s ease 5s forwards;
+    }
+
+    .corner {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border: 1px solid rgba(112, 246, 255, 0.22);
+    }
+
+    .corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+    .corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+    .corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+    .corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+    .rail-base {
+      fill: none;
+      stroke: rgba(112, 246, 255, 0.14);
+      stroke-width: 2;
+    }
+
+    .rail-glow {
+      fill: none;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 8px currentColor);
+      animation: linePulse 2.4s ease-in-out infinite;
+    }
+
+    .rail-glow.cyan { stroke: var(--cyan); }
+    .rail-glow.lime { stroke: var(--lime); animation-delay: 0.2s; }
+    .rail-glow.amber { stroke: var(--amber); animation-delay: 0.45s; }
+    .rail-glow.hot { stroke: var(--hot); animation-delay: 0.7s; }
+
+    .station {
+      fill: #f8ffff;
+      filter: drop-shadow(0 0 7px rgba(112, 246, 255, 0.9));
+      animation: nodePulse 1.8s ease-in-out infinite;
+    }
+
+    .heat {
+      fill: url(#heatGradient);
+      opacity: 0.38;
+      animation: breath 3.4s ease-in-out infinite;
+    }
+
+    .orbit {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.15);
+      stroke-dasharray: 4 8;
+      transform-origin: center;
+      animation: rotateOrbit 10s linear infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    @keyframes linePulse {
+      0%, 100% { opacity: 0.45; stroke-width: 2.4; }
+      50% { opacity: 1; stroke-width: 4.8; }
+    }
+
+    @keyframes nodePulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.72; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    @keyframes breath {
+      0%, 100% { transform: scale(0.96); opacity: 0.22; }
+      50% { transform: scale(1.08); opacity: 0.62; }
+    }
+
+    @keyframes rotateOrbit {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes sweep {
+      0% { transform: translateY(-130%); opacity: 0; }
+      20% { opacity: 0.18; }
+      100% { transform: translateY(140%); opacity: 0; }
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; border-right-color: transparent; }
+    }
+
+    @keyframes caret {
+      50% { border-right-color: transparent; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <div class="eyebrow">Urban Congestion Pulse</div>
+    <h1 class="title">Breath of Tokyo Trains</h1>
+    <p class="subtitle">東京鉄道混雑の呼吸 / 24h heatmap timelapse</p>
+
+    <section class="visual-shell" aria-hidden="true">
+      <svg class="diagram" viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="heatGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#bbff4d" stop-opacity="0"/>
+            <stop offset="38%" stop-color="#bbff4d" stop-opacity="0.68"/>
+            <stop offset="68%" stop-color="#ffba44" stop-opacity="0.78"/>
+            <stop offset="100%" stop-color="#ff4d9b" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <circle class="orbit" cx="180" cy="110" r="82"/>
+        <circle class="orbit" cx="180" cy="110" r="54" style="animation-duration: 6s; animation-direction: reverse;" />
+
+        <ellipse class="heat" cx="178" cy="102" rx="115" ry="52"/>
+
+        <path class="rail-base" d="M54 122 C92 74 128 68 164 106 S232 146 308 78"/>
+        <path class="rail-base" d="M66 162 C122 126 168 142 196 112 S248 60 292 44"/>
+        <path class="rail-base" d="M84 58 C114 86 150 110 184 110 S244 98 282 150"/>
+        <path class="rail-base" d="M122 34 C154 60 168 82 178 110 S192 154 236 176"/>
+
+        <path class="rail-glow cyan" d="M54 122 C92 74 128 68 164 106 S232 146 308 78"/>
+        <path class="rail-glow lime" d="M66 162 C122 126 168 142 196 112 S248 60 292 44"/>
+        <path class="rail-glow amber" d="M84 58 C114 86 150 110 184 110 S244 98 282 150"/>
+        <path class="rail-glow hot" d="M122 34 C154 60 168 82 178 110 S192 154 236 176"/>
+
+        <circle class="station" cx="180" cy="110" r="4"/>
+        <circle class="station" cx="142" cy="95" r="3.2" style="animation-delay: 0.2s;" />
+        <circle class="station" cx="212" cy="88" r="3.2" style="animation-delay: 0.45s;" />
+        <circle class="station" cx="226" cy="134" r="3.2" style="animation-delay: 0.7s;" />
+      </svg>
+    </section>
+
+    <p class="description">
+      東京の鉄道網を流れる混雑の波を、朝夕ラッシュのピークに合わせて発光させる縦長タイムラプスです。
+      都市の呼吸みたいに、線路が熱を帯びて脈打ちます。
+    </p>
+
+    <section class="prompt-box">
+      <div class="prompt-header">PROMPT SUMMARY</div>
+      <div class="prompt-item"><span class="bullet">●</span><span class="prompt-text">24時間の混雑変動を線形補間して滑らかに再生</span></div>
+      <div class="prompt-item"><span class="bullet">●</span><span class="prompt-text">漆黒背景とネオンHUDで東京の鉄道を解析表示</span></div>
+      <div class="prompt-item"><span class="bullet">●</span><span class="prompt-text">タップ停止と時刻固定でラッシュの瞬間を観察</span></div>
+      <div class="source">Data: MLIT National Land Numerical Information N02-23 / Urban Rail Congestion Survey 2024</div>
+    </section>
+  </main>
+</body>
+</html>

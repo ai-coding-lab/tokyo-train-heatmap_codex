@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Breath of Tokyo Trains Codex</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+    :root {
+      --bg: #000000;
+      --panel: rgba(4, 12, 24, 0.82);
+      --cyan: #7af8ff;
+      --blue: #1cb9ff;
+      --lime: #c9ff4d;
+      --amber: #ffbf47;
+      --hot: #ff4d9d;
+      --danger: #ff426b;
+      --text: #f5fbff;
+      --muted: rgba(199, 239, 255, 0.68);
+      --border: rgba(122, 248, 255, 0.24);
+      --numeric: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(28, 185, 255, 0.12), transparent 30%),
+        radial-gradient(circle at 85% 15%, rgba(255, 77, 157, 0.12), transparent 28%),
+        linear-gradient(180deg, rgba(0, 12, 22, 0.95), rgba(0, 0, 0, 1));
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc(100vh * 9 / 16);
+      background: #000;
+      overflow: hidden;
+      border-inline: 1px solid rgba(122, 248, 255, 0.08);
+    }
+
+    #app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(transparent 0 38px, rgba(122, 248, 255, 0.028) 38px 39px),
+        repeating-linear-gradient(90deg, transparent 0 38px, rgba(122, 248, 255, 0.022) 38px 39px);
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #bg-canvas { z-index: 0; }
+    #rail-canvas { z-index: 1; }
+    #fx-canvas { z-index: 3; pointer-events: none; }
+
+    .hud {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .brand {
+      max-width: 48%;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin-top: 6px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px;
+      line-height: 0.95;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(122, 248, 255, 0.88), 0 0 24px rgba(122, 248, 255, 0.34);
+    }
+
+    .clock-block {
+      min-width: 168px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(7, 16, 30, 0.8), rgba(2, 6, 14, 0.92));
+      box-shadow: 0 0 18px rgba(28, 185, 255, 0.12), inset 0 0 16px rgba(122, 248, 255, 0.06);
+      text-align: right;
+    }
+
+    .clock-label {
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      color: rgba(199, 239, 255, 0.65);
+      text-transform: uppercase;
+    }
+
+    #clock {
+      margin-top: 4px;
+      min-width: 5ch;
+      font-family: var(--numeric);
+      font-size: 32px;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--cyan);
+      text-shadow: 0 0 16px currentColor, 0 0 32px rgba(122, 248, 255, 0.4);
+    }
+
+    #clock.rush {
+      color: var(--danger);
+      animation: alarm 0.8s ease-in-out infinite alternate;
+    }
+
+    .metrics {
+      position: absolute;
+      top: 120px;
+      left: 16px;
+      right: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px 12px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: inset 0 0 16px rgba(122, 248, 255, 0.05);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.24em;
+      color: rgba(199, 239, 255, 0.65);
+    }
+
+    .metric-value {
+      margin-top: 6px;
+      min-width: 5ch;
+      text-align: right;
+      font-family: var(--numeric);
+      font-size: 27px;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(122, 248, 255, 0.54);
+    }
+
+    .metric-value.hot {
+      color: var(--hot);
+      text-shadow: 0 0 18px rgba(255, 77, 157, 0.6);
+    }
+
+    #status-chip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(122, 248, 255, 0.22);
+      background: rgba(2, 8, 18, 0.88);
+      color: #f2fbff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+      box-shadow: 0 0 18px rgba(28, 185, 255, 0.08), inset 0 0 14px rgba(122, 248, 255, 0.04);
+      text-shadow: 0 0 10px rgba(122, 248, 255, 0.18);
+    }
+
+    #map-attribution {
+      position: absolute;
+      left: 16px;
+      bottom: 150px;
+      z-index: 4;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: rgba(187, 205, 222, 0.54);
+      pointer-events: none;
+    }
+
+    .controls {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 16px;
+      z-index: 5;
+      display: grid;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .control-button,
+    .slider-shell {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(6, 18, 30, 0.92), rgba(2, 8, 18, 0.98));
+      box-shadow: 0 0 14px rgba(28, 185, 255, 0.1), inset 0 0 14px rgba(122, 248, 255, 0.05);
+    }
+
+    .control-button {
+      padding: 13px 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .control-button.active {
+      color: #000;
+      background: linear-gradient(180deg, rgba(201, 255, 77, 0.94), rgba(255, 191, 71, 0.96));
+      box-shadow: 0 0 18px rgba(201, 255, 77, 0.28);
+    }
+
+    .slider-shell {
+      padding: 10px 12px 12px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    #scrub-time {
+      min-width: 5ch;
+      text-align: right;
+      color: var(--cyan);
+      font-family: var(--numeric);
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    #timeline {
+      width: 100%;
+      margin-top: 10px;
+      appearance: none;
+      background: transparent;
+    }
+
+    #timeline::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--lime), var(--amber), var(--hot));
+    }
+
+    #timeline::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--lime), var(--amber), var(--hot));
+    }
+
+    #timeline::-webkit-slider-thumb {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--cyan);
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(122, 248, 255, 0.8);
+    }
+
+    #timeline::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(122, 248, 255, 0.8);
+    }
+
+    #loading,
+    #error {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 6;
+      width: min(82%, 280px);
+      padding: 18px 16px;
+      border-radius: 20px;
+      background: rgba(3, 8, 18, 0.96);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 28px rgba(28, 185, 255, 0.16);
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    #loading strong,
+    #error strong {
+      display: block;
+      margin-top: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+
+    #error {
+      display: none;
+      color: #ffd9e5;
+    }
+
+    .corner {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(122, 248, 255, 0.24);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+    .corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+    .corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+    .corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+    @keyframes alarm {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      .title { font-size: 25px; }
+      #clock { font-size: 29px; }
+      .metrics { grid-template-columns: minmax(0, 140px) minmax(0, 1fr); }
+      .metric-value { font-size: 25px; }
+      .control-button { font-size: 12px; }
+      #map-attribution { bottom: 146px; }
+      #status-chip { font-size: 13px; letter-spacing: 0.1em; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="rail-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <div class="hud">
+      <div class="topbar">
+        <div class="brand">
+          <div class="eyebrow">Tokyo congestion pulse</div>
+          <div class="title">Breath of Tokyo<br>Trains</div>
+        </div>
+        <div class="clock-block">
+          <div class="clock-label">Current Time</div>
+          <div id="clock">05:00</div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <section class="metric">
+          <div class="metric-label">Peak Load</div>
+          <div class="metric-value" id="max-congestion">0%</div>
+        </section>
+        <div id="status-chip">NETWORK WARMING UP</div>
+      </div>
+
+      <div id="map-attribution">Map: Stadia Maps, OpenMapTiles, OpenStreetMap</div>
+    </div>
+
+    <div class="controls">
+      <div class="button-row">
+        <button class="control-button active" id="play-button" type="button">PAUSE</button>
+        <button class="control-button" id="speed-button" type="button">1x SPEED</button>
+        <button class="control-button" id="lock-button" type="button">AUTO LOOP</button>
+      </div>
+      <div class="slider-shell">
+        <div class="slider-head">
+          <span>Timeline lock</span>
+          <span id="scrub-time">05:00</span>
+        </div>
+        <input id="timeline" type="range" min="0" max="24" step="0.05" value="5">
+      </div>
+    </div>
+
+    <div id="loading">Loading<br><strong>Tokyo Rail Signals</strong></div>
+    <div id="error">Error<br><strong>Unable to load dataset</strong></div>
+  </main>
+
+  <script>
+    const CONFIG = {
+      cycleDurationMs: 25000,
+      targetFrameMs: 40,
+      minLon: 139.57,
+      maxLon: 139.93,
+      minLat: 35.56,
+      maxLat: 35.82,
+      mapZoom: 10,
+      baseLineWidth: 0.9,
+      maxLineWidth: 3.4,
+      rushPeakThreshold: 142,
+      tokyoStation: { lon: 139.767125, lat: 35.681236 }
+    };
+
+    const SPEEDS = [1, 2, 4];
+
+    const COLORS = {
+      cold: '#18c1ff',
+      flow: '#c9ff4d',
+      warm: '#ffbf47',
+      hot: '#ff4d9d',
+      danger: '#ff426b'
+    };
+
+    const STATUS_BY_PERIOD = [
+      { start: 0, end: 5, label: 'FIRST TRAIN PREP', detail: 'The city is quiet. Only early departures glow at the edge of Tokyo.' },
+      { start: 5, end: 7, label: 'NETWORK WARMING UP', detail: 'Transfer hubs wake up and the rail pulse begins to spread inward.' },
+      { start: 7, end: 9, label: 'TOKYO STATION SURGE', detail: 'Core commuter corridors push into central Tokyo and the map tightens around the station grid.' },
+      { start: 9, end: 17, label: 'DAYTIME BREATH', detail: 'Heat falls back to a steady flow while business districts stay active.' },
+      { start: 17, end: 20, label: 'EVENING RELEASE', detail: 'The surge runs outward again as commuters fan back into the suburbs.' },
+      { start: 20, end: 24, label: 'LAST TRAIN GLOW', detail: 'Neon embers linger on radial lines before the network cools down.' }
+    ];
+
+    const state = {
+      railData: null,
+      geoData: null,
+      congestionData: null,
+      lineGroups: [],
+      geoFeatures: [],
+      mapTiles: [],
+      currentTime: 5,
+      isPlaying: true,
+      speedIndex: 0,
+      isLocked: false,
+      camera: { x: 0, y: 0, zoom: 1 },
+      targetCamera: { x: 0, y: 0, zoom: 1 },
+      projectionKey: '',
+      lastTimestamp: 0,
+      lastRenderedAt: 0,
+      maxCongestion: 0,
+      activeLine: null,
+      scanOffset: -0.2
+    };
+
+    const canvases = {
+      bg: document.getElementById('bg-canvas'),
+      rail: document.getElementById('rail-canvas'),
+      fx: document.getElementById('fx-canvas')
+    };
+
+    const ctx = {};
+    let appWidth = 0;
+    let appHeight = 0;
+    let dpr = 1;
+    let backgroundDirty = true;
+
+    async function init() {
+      setupCanvases();
+      setupControls();
+
+      try {
+        await loadData();
+        preprocessData();
+        primeMapTiles();
+        document.getElementById('loading').style.display = 'none';
+        backgroundDirty = true;
+        requestAnimationFrame(animate);
+      } catch (error) {
+        console.error(error);
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display = 'block';
+      }
+    }
+
+    async function loadData() {
+      const [railResponse, geoResponse, congestionResponse] = await Promise.all([
+        fetch('data/tokyo_rails.geojson'),
+        fetch('data/tokyo_geography.json'),
+        fetch('data/congestion_data.json')
+      ]);
+
+      if (!railResponse.ok || !geoResponse.ok || !congestionResponse.ok) {
+        throw new Error('Failed to fetch data assets.');
+      }
+
+      state.railData = await railResponse.json();
+      state.geoData = await geoResponse.json();
+      state.congestionData = await congestionResponse.json();
+    }
+
+    function preprocessData() {
+      const groupedLines = new Map();
+
+      state.railData.features.forEach((feature) => {
+        if (feature.geometry?.type !== 'LineString') {
+          return;
+        }
+
+        const operator = feature.properties.operator;
+        const line = feature.properties.line;
+
+        if (operator === '東京地下鉄' && line === '2号線日比谷線') {
+          return;
+        }
+
+        const info = getLineInfo(operator, line);
+        const key = operator + '__' + line;
+
+        if (!groupedLines.has(key)) {
+          const hash = hashString(key);
+          groupedLines.set(key, {
+            key,
+            operator,
+            line,
+            peak: info.peak,
+            segments: [],
+            projectedPath: null,
+            pulsePoint: null,
+            phaseHours: ((hash % 100) / 100 - 0.5) * 0.9,
+            morningBoost: 0.9 + ((hash >> 2) % 30) / 100,
+            eveningBoost: 0.82 + ((hash >> 5) % 28) / 100,
+            middayLift: 0.14 + ((hash >> 8) % 18) / 100,
+            nightLift: 0.03 + ((hash >> 11) % 6) / 100,
+            corridorWeight: 0.86 + Math.min((info.peak - 110) / 220, 0.26)
+          });
+        }
+
+        groupedLines.get(key).segments.push(feature.geometry.coordinates);
+      });
+
+      state.lineGroups = Array.from(groupedLines.values());
+      state.geoFeatures = state.geoData.features
+        .filter((feature) => feature.geometry?.type === 'Polygon' || feature.geometry?.type === 'LineString')
+        .map((feature) => ({
+          type: feature.geometry.type,
+          coords: feature.geometry.coordinates
+        }));
+    }
+
+    function primeMapTiles() {
+      const zoom = CONFIG.mapZoom;
+      const padLon = 0.06;
+      const padLat = 0.05;
+      const minX = lonToTileX(CONFIG.minLon - padLon, zoom);
+      const maxX = lonToTileX(CONFIG.maxLon + padLon, zoom);
+      const minY = latToTileY(CONFIG.maxLat + padLat, zoom);
+      const maxY = latToTileY(CONFIG.minLat - padLat, zoom);
+
+      state.mapTiles = [];
+
+      for (let x = minX; x <= maxX; x += 1) {
+        for (let y = minY; y <= maxY; y += 1) {
+          const image = new Image();
+          image.crossOrigin = 'anonymous';
+          image.decoding = 'async';
+          image.loading = 'eager';
+          image.addEventListener('load', () => {
+            backgroundDirty = true;
+          });
+          image.src = 'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/' + zoom + '/' + x + '/' + y + '@2x.png';
+
+          state.mapTiles.push({ x, y, z: zoom, image });
+        }
+      }
+    }
+
+    function setupCanvases() {
+      const app = document.getElementById('app');
+      dpr = window.devicePixelRatio || 1;
+      appWidth = app.clientWidth;
+      appHeight = app.clientHeight;
+
+      Object.entries(canvases).forEach(([key, canvas]) => {
+        canvas.width = Math.floor(appWidth * dpr);
+        canvas.height = Math.floor(appHeight * dpr);
+        ctx[key] = canvas.getContext('2d');
+        ctx[key].setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+    }
+
+    function resize() {
+      setupCanvases();
+      state.projectionKey = '';
+      backgroundDirty = true;
+    }
+
+    function setupControls() {
+      const playButton = document.getElementById('play-button');
+      const speedButton = document.getElementById('speed-button');
+      const lockButton = document.getElementById('lock-button');
+      const timeline = document.getElementById('timeline');
+      const app = document.getElementById('app');
+
+      playButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying) {
+          state.isLocked = false;
+        }
+        syncControls();
+      });
+
+      speedButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        state.speedIndex = (state.speedIndex + 1) % SPEEDS.length;
+        speedButton.textContent = SPEEDS[state.speedIndex] + 'x SPEED';
+      });
+
+      lockButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        state.isLocked = !state.isLocked;
+        if (state.isLocked) {
+          state.isPlaying = false;
+        }
+        syncControls();
+      });
+
+      timeline.addEventListener('input', (event) => {
+        state.currentTime = Number(event.target.value);
+        state.isLocked = true;
+        state.isPlaying = false;
+        backgroundDirty = true;
+        syncControls();
+        updateHud();
+      });
+
+      app.addEventListener('click', (event) => {
+        if (event.target.closest('.controls')) {
+          return;
+        }
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying) {
+          state.isLocked = false;
+        }
+        syncControls();
+      });
+
+      window.addEventListener('resize', resize);
+      syncControls();
+    }
+
+    function syncControls() {
+      const playButton = document.getElementById('play-button');
+      const lockButton = document.getElementById('lock-button');
+
+      playButton.textContent = state.isPlaying ? 'PAUSE' : 'PLAY';
+      playButton.classList.toggle('active', state.isPlaying);
+
+      lockButton.textContent = state.isLocked ? 'LOCKED TIME' : 'AUTO LOOP';
+      lockButton.classList.toggle('active', state.isLocked);
+    }
+
+    function animate(timestamp) {
+      const deltaMs = state.lastTimestamp ? Math.min(64, timestamp - state.lastTimestamp) : 16;
+      state.lastTimestamp = timestamp;
+
+      if (state.isPlaying && !state.isLocked) {
+        const speed = SPEEDS[state.speedIndex];
+        state.currentTime = (state.currentTime + (deltaMs / CONFIG.cycleDurationMs) * 24 * speed) % 24;
+      }
+
+      updateCameraTarget();
+      updateCamera(deltaMs);
+      state.scanOffset = (state.scanOffset + deltaMs * 0.00016) % 1.6;
+
+      if (timestamp - state.lastRenderedAt >= CONFIG.targetFrameMs || backgroundDirty) {
+        render();
+        state.lastRenderedAt = timestamp;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function updateCameraTarget() {
+      const hour = state.currentTime;
+
+      if (hour >= 7 && hour < 9) {
+        state.targetCamera = cameraForFocus(CONFIG.tokyoStation.lon, CONFIG.tokyoStation.lat, 1.26);
+        return;
+      }
+
+      if (hour >= 17 && hour < 20) {
+        state.targetCamera = cameraForFocus(CONFIG.tokyoStation.lon, CONFIG.tokyoStation.lat, 1.08);
+        state.targetCamera.x -= 0.03;
+        state.targetCamera.y -= 0.02;
+        return;
+      }
+
+      if (hour >= 0 && hour < 5) {
+        state.targetCamera = { x: -0.02, y: 0.02, zoom: 0.95 };
+        return;
+      }
+
+      state.targetCamera = { x: 0, y: 0, zoom: 1 };
+    }
+
+    function cameraForFocus(lon, lat, zoom) {
+      const normalizedX = (lon - CONFIG.minLon) / (CONFIG.maxLon - CONFIG.minLon);
+      const normalizedY = 1 - (lat - CONFIG.minLat) / (CONFIG.maxLat - CONFIG.minLat);
+      return {
+        x: -((normalizedX - 0.5) * zoom),
+        y: -((normalizedY - 0.5) * zoom),
+        zoom
+      };
+    }
+
+    function updateCamera(deltaMs) {
+      const lerp = Math.min(0.18, deltaMs * 0.0018);
+      const previous = { ...state.camera };
+
+      state.camera.x += (state.targetCamera.x - state.camera.x) * lerp;
+      state.camera.y += (state.targetCamera.y - state.camera.y) * lerp;
+      state.camera.zoom += (state.targetCamera.zoom - state.camera.zoom) * lerp;
+
+      if (
+        Math.abs(previous.x - state.camera.x) > 0.0004 ||
+        Math.abs(previous.y - state.camera.y) > 0.0004 ||
+        Math.abs(previous.zoom - state.camera.zoom) > 0.0004
+      ) {
+        backgroundDirty = true;
+      }
+    }
+
+    function render() {
+      if (backgroundDirty) {
+        rebuildProjectionCache();
+        drawBackground();
+        backgroundDirty = false;
+      }
+
+      clearCanvas(ctx.rail);
+      clearCanvas(ctx.fx);
+      drawRailNetwork();
+      drawScanline();
+      updateHud();
+    }
+
+    function rebuildProjectionCache() {
+      const projectionKey = [
+        appWidth,
+        appHeight,
+        state.camera.x.toFixed(4),
+        state.camera.y.toFixed(4),
+        state.camera.zoom.toFixed(4)
+      ].join(':');
+
+      if (projectionKey === state.projectionKey) {
+        return;
+      }
+
+      state.projectionKey = projectionKey;
+
+      state.lineGroups.forEach((lineGroup) => {
+        const path = new Path2D();
+        let pulsePoint = null;
+        let longestSegmentLength = 0;
+
+        lineGroup.segments.forEach((segment) => {
+          if (!segment || segment.length < 2) {
+            return;
+          }
+
+          const first = projectCoord(segment[0][0], segment[0][1]);
+          path.moveTo(first.x, first.y);
+
+          for (let index = 1; index < segment.length; index += 1) {
+            const point = projectCoord(segment[index][0], segment[index][1]);
+            path.lineTo(point.x, point.y);
+          }
+
+          if (segment.length > longestSegmentLength) {
+            const centerCoord = segment[Math.floor(segment.length / 2)];
+            pulsePoint = projectCoord(centerCoord[0], centerCoord[1]);
+            longestSegmentLength = segment.length;
+          }
+        });
+
+        lineGroup.projectedPath = path;
+        lineGroup.pulsePoint = pulsePoint;
+      });
+
+      state.geoFeatures = state.geoFeatures.map((feature) => {
+        const path = new Path2D();
+
+        if (feature.type === 'Polygon') {
+          const coords = feature.coords[0];
+          if (coords && coords.length) {
+            const first = projectCoord(coords[0][0], coords[0][1]);
+            path.moveTo(first.x, first.y);
+            for (let index = 1; index < coords.length; index += 1) {
+              const point = projectCoord(coords[index][0], coords[index][1]);
+              path.lineTo(point.x, point.y);
+            }
+            path.closePath();
+          }
+          return { ...feature, path };
+        }
+
+        const coords = feature.coords;
+        if (coords && coords.length) {
+          const first = projectCoord(coords[0][0], coords[0][1]);
+          path.moveTo(first.x, first.y);
+          for (let index = 1; index < coords.length; index += 1) {
+            const point = projectCoord(coords[index][0], coords[index][1]);
+            path.lineTo(point.x, point.y);
+          }
+        }
+        return { ...feature, path };
+      });
+
+      state.mapTiles = state.mapTiles.map((tile) => {
+        const west = tileXToLon(tile.x, tile.z);
+        const east = tileXToLon(tile.x + 1, tile.z);
+        const north = tileYToLat(tile.y, tile.z);
+        const south = tileYToLat(tile.y + 1, tile.z);
+        const topLeft = projectCoord(west, north);
+        const bottomRight = projectCoord(east, south);
+
+        return {
+          ...tile,
+          drawX: topLeft.x,
+          drawY: topLeft.y,
+          drawWidth: bottomRight.x - topLeft.x,
+          drawHeight: bottomRight.y - topLeft.y
+        };
+      });
+    }
+
+    function drawBackground() {
+      const context = ctx.bg;
+      clearCanvas(context);
+
+      const gradient = context.createLinearGradient(0, 0, 0, appHeight);
+      gradient.addColorStop(0, 'rgba(2, 16, 28, 0.95)');
+      gradient.addColorStop(0.4, 'rgba(1, 8, 15, 1)');
+      gradient.addColorStop(1, 'rgba(0, 0, 0, 1)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, appWidth, appHeight);
+
+      drawMapBackdrop(context);
+      drawGeography(context);
+      drawBaseGrid(context);
+      drawBaseRailSkeleton(context);
+    }
+
+    function drawMapBackdrop(context) {
+      if (!state.mapTiles.length) {
+        return;
+      }
+
+      context.save();
+      context.globalAlpha = 0.5;
+      context.filter = 'contrast(1.06) brightness(0.82) saturate(0.92)';
+
+      state.mapTiles.forEach((tile) => {
+        if (!tile.image.complete || !tile.image.naturalWidth || !tile.drawWidth || !tile.drawHeight) {
+          return;
+        }
+
+        context.drawImage(tile.image, tile.drawX, tile.drawY, tile.drawWidth, tile.drawHeight);
+      });
+
+      context.filter = 'none';
+      context.fillStyle = 'rgba(2, 8, 14, 0.24)';
+      context.fillRect(0, 0, appWidth, appHeight);
+      context.restore();
+    }
+
+    function drawGeography(context) {
+      context.save();
+      state.geoFeatures.forEach((feature) => {
+        if (feature.type === 'Polygon') {
+          if (!feature.path) {
+            return;
+          }
+          context.fillStyle = 'rgba(12, 28, 44, 0.30)';
+          context.strokeStyle = 'rgba(70, 150, 210, 0.20)';
+          context.lineWidth = 1;
+          context.fill(feature.path);
+          context.stroke(feature.path);
+          return;
+        }
+
+        if (!feature.path) {
+          return;
+        }
+        context.strokeStyle = 'rgba(50, 130, 190, 0.22)';
+        context.lineWidth = 1.2;
+        context.stroke(feature.path);
+      });
+      context.restore();
+    }
+
+    function drawBaseGrid(context) {
+      context.save();
+      context.strokeStyle = 'rgba(122, 248, 255, 0.05)';
+      context.lineWidth = 1;
+      const step = appWidth / 8;
+      for (let x = 0; x <= appWidth; x += step) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, appHeight);
+        context.stroke();
+      }
+      const verticalStep = appHeight / 12;
+      for (let y = 0; y <= appHeight; y += verticalStep) {
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(appWidth, y);
+        context.stroke();
+      }
+      context.restore();
+    }
+
+    function drawBaseRailSkeleton(context) {
+      context.save();
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      state.lineGroups.forEach((lineGroup) => {
+        if (!lineGroup.projectedPath) {
+          return;
+        }
+        context.strokeStyle = 'rgba(104, 190, 255, 0.08)';
+        context.lineWidth = 0.55;
+        context.stroke(lineGroup.projectedPath);
+      });
+      context.restore();
+    }
+
+    function drawRailNetwork() {
+      const context = ctx.rail;
+      const ranked = state.lineGroups
+        .map((lineGroup) => ({
+          lineGroup,
+          load: getLineCongestion(lineGroup, state.currentTime)
+        }))
+        .filter((entry) => entry.load >= 24)
+        .sort((a, b) => a.load - b.load);
+
+      state.maxCongestion = 0;
+      state.activeLine = null;
+
+      context.save();
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+
+      ranked.forEach(({ lineGroup, load }) => {
+        const color = congestionToColor(load);
+        const width = CONFIG.baseLineWidth + (CONFIG.maxLineWidth - CONFIG.baseLineWidth) * Math.min(load / 168, 1);
+
+        if (load > state.maxCongestion) {
+          state.maxCongestion = load;
+          state.activeLine = lineGroup;
+        }
+
+        context.shadowBlur = 6 + width * 1.8;
+        context.shadowColor = withAlpha(color, 0.62);
+        context.strokeStyle = withAlpha(color, 0.9);
+        context.lineWidth = width;
+        context.stroke(lineGroup.projectedPath);
+
+        context.shadowBlur = 0;
+        context.strokeStyle = withAlpha(color, 0.1);
+        context.lineWidth = width + 2;
+        context.stroke(lineGroup.projectedPath);
+      });
+
+      context.restore();
+    }
+
+    function getLineCongestion(lineGroup, hour) {
+      const shiftedHour = wrapHour(hour + lineGroup.phaseHours);
+      const base = getCongestionMultiplier(shiftedHour);
+      const morning = gaussian(shiftedHour, 8.05 + lineGroup.phaseHours * 0.4, 0.88) * 0.26 * lineGroup.morningBoost;
+      const evening = gaussian(shiftedHour, 18.25 - lineGroup.phaseHours * 0.25, 1.12) * 0.23 * lineGroup.eveningBoost;
+      const midday = gaussian(shiftedHour, 13.1, 4.0) * lineGroup.middayLift;
+      const night = gaussian(shiftedHour, 0.9, 1.7) * lineGroup.nightLift;
+
+      const profile = clamp(
+        base * (0.68 + Math.min((lineGroup.peak - 100) / 140, 0.34)) * lineGroup.corridorWeight +
+        morning +
+        evening +
+        midday +
+        night,
+        0.02,
+        1.08
+      );
+
+      return lineGroup.peak * profile;
+    }
+
+    function drawScanline() {
+      const context = ctx.fx;
+      const y = appHeight * state.scanOffset;
+      const gradient = context.createLinearGradient(0, y - 24, 0, y + 24);
+      gradient.addColorStop(0, 'rgba(122, 248, 255, 0)');
+      gradient.addColorStop(0.5, 'rgba(122, 248, 255, 0.16)');
+      gradient.addColorStop(1, 'rgba(122, 248, 255, 0)');
+
+      context.save();
+      context.fillStyle = gradient;
+      context.fillRect(0, y - 24, appWidth, 48);
+      context.strokeStyle = 'rgba(122, 248, 255, 0.22)';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(appWidth, y);
+      context.stroke();
+      context.restore();
+    }
+
+    function updateHud() {
+      const maxCongestionRounded = Math.round(state.maxCongestion || 0);
+      const status = getStatusForHour(state.currentTime);
+
+      const clockEl = document.getElementById('clock');
+      const congestionEl = document.getElementById('max-congestion');
+      const statusEl = document.getElementById('status-chip');
+      const timelineEl = document.getElementById('timeline');
+      const scrubTimeEl = document.getElementById('scrub-time');
+
+      clockEl.textContent = formatTime(state.currentTime);
+      clockEl.classList.toggle('rush', maxCongestionRounded >= CONFIG.rushPeakThreshold);
+
+      congestionEl.textContent = maxCongestionRounded + '%';
+      congestionEl.classList.toggle('hot', maxCongestionRounded >= CONFIG.rushPeakThreshold);
+
+      statusEl.textContent = state.isLocked ? status.label + ' / LOCKED' : status.label;
+
+      timelineEl.value = String(state.currentTime);
+      scrubTimeEl.textContent = formatTime(state.currentTime);
+    }
+
+    function getStatusForHour(hour) {
+      for (const status of STATUS_BY_PERIOD) {
+        if (hour >= status.start && hour < status.end) {
+          return status;
+        }
+      }
+      return STATUS_BY_PERIOD[STATUS_BY_PERIOD.length - 1];
+    }
+
+    function getCongestionMultiplier(hour) {
+      const wrappedHour = wrapHour(hour);
+      const pattern = state.congestionData.timePattern;
+
+      for (let index = 0; index < pattern.length - 1; index += 1) {
+        const current = pattern[index];
+        const next = pattern[index + 1];
+        if (wrappedHour >= current[0] && wrappedHour <= next[0]) {
+          const span = next[0] - current[0] || 1;
+          const t = (wrappedHour - current[0]) / span;
+          return current[1] + (next[1] - current[1]) * t;
+        }
+      }
+
+      return pattern[pattern.length - 1][1];
+    }
+
+    function getLineInfo(operator, line) {
+      const congestion = state.congestionData.congestion;
+      const operatorInfo = congestion[operator] || congestion.default;
+      return operatorInfo[line] || operatorInfo.default || congestion.default.default;
+    }
+
+    function congestionToColor(value) {
+      if (value < 50) {
+        return blend(COLORS.cold, COLORS.flow, value / 50);
+      }
+      if (value < 100) {
+        return blend(COLORS.flow, COLORS.warm, (value - 50) / 50);
+      }
+      if (value < 145) {
+        return blend(COLORS.warm, COLORS.hot, (value - 100) / 45);
+      }
+      return blend(COLORS.hot, COLORS.danger, Math.min((value - 145) / 25, 1));
+    }
+
+    function projectCoord(lon, lat) {
+      const normalizedX = (lon - CONFIG.minLon) / (CONFIG.maxLon - CONFIG.minLon);
+      const normalizedY = 1 - (lat - CONFIG.minLat) / (CONFIG.maxLat - CONFIG.minLat);
+
+      const centeredX = (normalizedX - 0.5) * state.camera.zoom + 0.5 + state.camera.x;
+      const centeredY = (normalizedY - 0.5) * state.camera.zoom + 0.5 + state.camera.y;
+
+      return {
+        x: centeredX * appWidth,
+        y: centeredY * appHeight
+      };
+    }
+
+    function lonToTileX(lon, zoom) {
+      return Math.floor(((lon + 180) / 360) * Math.pow(2, zoom));
+    }
+
+    function latToTileY(lat, zoom) {
+      const rad = lat * Math.PI / 180;
+      return Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * Math.pow(2, zoom));
+    }
+
+    function tileXToLon(x, zoom) {
+      return x / Math.pow(2, zoom) * 360 - 180;
+    }
+
+    function tileYToLat(y, zoom) {
+      const n = Math.PI - 2 * Math.PI * y / Math.pow(2, zoom);
+      return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    }
+
+    function gaussian(value, center, width) {
+      const distance = value - center;
+      return Math.exp(-(distance * distance) / (2 * width * width));
+    }
+
+    function wrapHour(hour) {
+      return ((hour % 24) + 24) % 24;
+    }
+
+    function formatTime(hourFloat) {
+      const totalMinutes = Math.floor((hourFloat * 60) % (24 * 60));
+      const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+      const minutes = String(totalMinutes % 60).padStart(2, '0');
+      return hours + ':' + minutes;
+    }
+
+    function blend(from, to, amount) {
+      const start = hexToRgb(from);
+      const end = hexToRgb(to);
+      const t = clamp(amount, 0, 1);
+      const mixed = {
+        r: Math.round(start.r + (end.r - start.r) * t),
+        g: Math.round(start.g + (end.g - start.g) * t),
+        b: Math.round(start.b + (end.b - start.b) * t)
+      };
+      return 'rgb(' + mixed.r + ',' + mixed.g + ',' + mixed.b + ')';
+    }
+
+    function withAlpha(color, alpha) {
+      if (color.startsWith('rgb(')) {
+        return color.replace('rgb(', 'rgba(').replace(')', ',' + alpha + ')');
+      }
+      const rgb = hexToRgb(color);
+      return 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + alpha + ')';
+    }
+
+    function hexToRgb(hex) {
+      const normalized = hex.replace('#', '');
+      const value = normalized.length === 3
+        ? normalized.split('').map((char) => char + char).join('')
+        : normalized;
+
+      return {
+        r: parseInt(value.slice(0, 2), 16),
+        g: parseInt(value.slice(2, 4), 16),
+        b: parseInt(value.slice(4, 6), 16)
+      };
+    }
+
+    function hashString(value) {
+      let hash = 0;
+      for (let index = 0; index < value.length; index += 1) {
+        hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+      }
+      return hash;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function clearCanvas(context) {
+      context.clearRect(0, 0, appWidth, appHeight);
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
